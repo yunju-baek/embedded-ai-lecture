@@ -1,0 +1,1 @@
+printf "received=%u local_after=%u tx=%u rx=%u drops=%u prints=%u log_errors=%u uart_timeouts=%u\n", app_received, app_local_after, app_tx_count, app_rx_count, app_drops, app_print_count, app_log_failures, app_console_timeouts

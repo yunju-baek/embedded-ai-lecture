@@ -1,0 +1,1 @@
+printf "done=%u pass=%u probe=%u total=%u A=%u B=%u seq_errors=%u value_errors=%u timeouts=%u log_errors=%u uart_timeouts=%u\n", app_done, app_pass, app_probe_pass, app_rx_total, app_rx_count[0], app_rx_count[1], app_sequence_errors, app_value_errors, app_timeouts, app_log_failures, app_console_timeouts

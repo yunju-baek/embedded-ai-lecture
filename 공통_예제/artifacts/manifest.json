@@ -1,0 +1,95 @@
+{
+  "data_origin": "synthetic; no physical sensor recordings",
+  "seed": 439,
+  "board_target": "NUCLEO-F439ZI",
+  "sample_rate_hz": 200,
+  "window_samples": 128,
+  "training_window_hop": 128,
+  "features": [
+    "mean",
+    "std_population",
+    "rms",
+    "abs_peak"
+  ],
+  "input_shape": [
+    1,
+    4
+  ],
+  "output_shape": [
+    1,
+    2
+  ],
+  "classes": [
+    "normal_synthetic",
+    "anomaly_synthetic"
+  ],
+  "parameters": 58,
+  "split_windows": {
+    "train": 320,
+    "val": 80,
+    "test": 80
+  },
+  "split_trials": {
+    "train": 40,
+    "val": 10,
+    "test": 10
+  },
+  "normalization_fit": "train trials only",
+  "mean": [
+    0.01991586945950985,
+    0.6589255928993225,
+    0.6611155271530151,
+    1.2197706699371338
+  ],
+  "std": [
+    0.049369845539331436,
+    0.10163771361112595,
+    0.1013602688908577,
+    0.32627996802330017
+  ],
+  "input_scale": 0.01647377759218216,
+  "input_zero_point": 15,
+  "output_scale": 0.00390625,
+  "output_zero_point": -128,
+  "rounding": "round half away from zero on x/scale, then add zero_point and saturate",
+  "operators": [
+    {
+      "name": "FULLY_CONNECTED",
+      "version": 4
+    },
+    {
+      "name": "SOFTMAX",
+      "version": 2
+    }
+  ],
+  "float_tflite_bytes": 1988,
+  "int8_tflite_bytes": 2328,
+  "float_test_accuracy": 1.0,
+  "int8_test_accuracy": 1.0,
+  "float_confusion_matrix": [
+    [
+      40,
+      0
+    ],
+    [
+      0,
+      40
+    ]
+  ],
+  "int8_confusion_matrix": [
+    [
+      40,
+      0
+    ],
+    [
+      0,
+      40
+    ]
+  ],
+  "float_int8_class_disagreements": 0,
+  "model_sha256": "27e7bc55f795f4e698aaf9469952492b0e5f5ff3ca96c2d41d1ff623a9bab848",
+  "python": "3.12.13",
+  "tensorflow": "2.21.0",
+  "numpy": "2.5.3",
+  "physical_board_tested": false
+}

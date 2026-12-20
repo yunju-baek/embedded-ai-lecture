@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W13 데이터 수집기</title>
+<style>
+:root{--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--bg:#eef0f3;--panel:#fff;--accent:#1d4ed8;--ok:#15803d}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#111827;color:#f9fafb;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 6px 0 0;font-weight:700}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #9ca3af;background:#fff;color:var(--ink);padding:6px 12px}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+header button{padding:5px 12px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;background:#374151;color:#e5e7eb}
+.chip.on{background:var(--ok);color:#fff}
+.chip.test{background:#b45309;color:#fff}
+#caseTitle{font-weight:700;font-size:15px;margin-left:auto}
+#msg{padding:6px 14px;font-size:13px;background:#e0e7ff;color:#1e3a8a;min-height:31px}
+#msg.warn{background:#fef3c7;color:#92400e}
+#msg.error{background:#fee2e2;color:#991b1b;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:10px;padding:10px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.panel h2{font-size:13px;margin:0 0 8px;color:#374151;font-weight:700}
+#banner{font-size:15px;font-weight:600;padding:10px 12px;border-radius:8px;margin-bottom:10px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412}
+#banner.rec{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+#banner.ended{background:#f3f4f6;border-color:#d1d5db;color:#374151}
+#banner.bad{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+.lrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.lrow .tname{width:74px;font-weight:700;font-size:13px;color:#374151}
+.lbtn{--c:#6b7280;border:2px solid var(--c);background:#fff;color:var(--ink);padding:8px 12px;border-radius:8px;font-size:15px;min-width:92px;text-align:left}
+.lbtn .key{display:inline-block;font-size:11px;color:var(--muted);border:1px solid #d1d5db;border-radius:4px;padding:0 4px;margin-right:6px;vertical-align:1px}
+.lbtn.on{background:var(--c);color:#fff;font-weight:700}
+.lbtn.on .key{color:#fff;border-color:rgba(255,255,255,.6)}
+.hint{color:var(--muted);font-size:12px}
+#scenBox{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center}
+#scenStep{font-size:13px;color:#374151}
+#scenText{font-size:26px;font-weight:700;line-height:1.3;min-height:34px}
+#scenCount{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;grid-row:span 2;min-width:120px}
+#scenNow{font-size:13px}
+#scenNext{font-size:14px;color:#4b5563;grid-column:span 2}
+.bar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent)}
+#scenBar{grid-column:span 2}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;color:#fff;font-size:12px;margin-right:4px}
+.btnrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#plot{width:100%;height:400px;display:block;border:1px solid var(--line);border-radius:6px;background:#fff}
+table{border-collapse:collapse;width:100%}
+.kv td{padding:2px 4px;border-bottom:1px solid #f1f1f1;vertical-align:top}
+.kv td:first-child{color:var(--muted);width:118px;white-space:nowrap}
+.kv td:last-child{font-variant-numeric:tabular-nums}
+.lt{font-size:13px;margin-bottom:8px}
+.lt th{font-weight:600;color:var(--muted);text-align:right;padding:2px 4px;border-bottom:1px solid var(--line)}
+.lt th:first-child,.lt td:first-child{text-align:left}
+.lt td{padding:3px 4px;border-bottom:1px solid #f1f1f1;text-align:right;font-variant-numeric:tabular-nums}
+.lt .bar{height:6px;width:70px;display:inline-block;vertical-align:middle;margin-left:6px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+input[type=text]{font:inherit;padding:6px 8px;border:1px solid #9ca3af;border-radius:6px;width:170px}
+#fnPreview{font-size:12px;color:#374151;word-break:break-all;margin:6px 0}
+.arch{border:1px solid #e5e7eb;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12px}
+.arch .h{font-weight:700;font-size:13px}
+.arch .st{color:#92400e}
+.arch .st.saved{color:var(--ok)}
+.arch button{float:right;padding:3px 10px;font-size:12px}
+pre.log{height:190px;overflow:auto;margin:0 0 6px;padding:6px 8px;background:#0f172a;color:#e2e8f0;font:12px/1.4 Consolas,"D2Coding",monospace;border-radius:6px;white-space:pre}
+pre.log.meta{height:110px}
+details{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+details summary{cursor:pointer;font-weight:700}
+details li{margin:3px 0}
+.keys td{padding:2px 8px 2px 0;border-bottom:1px solid #f1f1f1}
+kbd{font-family:Consolas,monospace;border:1px solid #9ca3af;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px;background:#f9fafb}
+</style>
+</head>
+<body>
+<header>
+  <h1>W13 데이터 수집기</h1>
+  <button id="btnConnect" class="primary">보드 연결</button>
+  <button id="btnDisconnect" disabled>연결 끊기</button>
+  <span id="connState" class="chip">연결 대기</span>
+  <span id="speedBadge" class="chip test" hidden></span>
+  <label style="font-size:13px"><input type="checkbox" id="chkSound" checked> 소리</label>
+  <span id="caseTitle"></span>
+</header>
+<div id="msg" role="status">보드 연결 → RESET → 라벨 선택 → CSV 저장 순서로 진행합니다.</div>
+<main>
+<section>
+  <div id="banner">[보드 연결] 버튼으로 ST-LINK 가상 COM 포트를 엽니다.</div>
+
+  <div class="panel" id="labelPanel">
+    <h2>라벨 <span class="hint" id="keyHint">· 키보드 <kbd>1</kbd>–<kbd>9</kbd> 라벨 A, <kbd>0</kbd> 라벨 A 없음, <kbd>Shift</kbd>+숫자 라벨 B</span></h2>
+    <div class="lrow" id="rowA"><span class="tname">라벨 A</span><span class="hint">보드 RESET 뒤 사례 라벨 표시</span></div>
+    <div class="lrow" id="rowB" hidden><span class="tname">라벨 B</span></div>
+  </div>
+
+  <div class="panel" id="scenPanel">
+    <div class="btnrow">
+      <h2 style="margin:0">안내 진행</h2>
+      <button id="btnScenStart" disabled>안내 진행 시작</button>
+      <button id="btnScenStop" disabled>멈춤 (Esc)</button>
+      <span id="scenStep"></span>
+    </div>
+    <div id="scenBox">
+      <div id="scenText"></div>
+      <div id="scenCount"></div>
+      <div id="scenNow"></div>
+      <div id="scenNext"></div>
+      <div class="bar" id="scenBar"><i></i></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="btnrow">
+      <h2 style="margin:0">최근 10 s 그래프</h2>
+      <label>stream <select id="plotStream"></select></label>
+      <span class="hint">배경색: 라벨 A · 빨간 세로선: K(충격) · 아래 눈금: W(window 표시)</span>
+    </div>
+    <canvas id="plot"></canvas>
+  </div>
+
+  <details id="help">
+    <summary>사용 방법·단축키</summary>
+    <ol>
+      <li>보드를 USB로 PC에 연결합니다. CubeIDE 터미널 등 COM 포트를 쓰는 프로그램은 먼저 연결을 닫습니다.</li>
+      <li>[보드 연결] → 목록에서 <b>STMicroelectronics STLink Virtual COM Port</b>를 선택합니다(115200 bps).</li>
+      <li>보드의 검은색 RESET 버튼을 누릅니다. 보드가 보낸 <code>#W13</code> 줄부터 session 기록이 시작됩니다.</li>
+      <li>라벨 버튼·단축키로 지금 하는 동작을 고르거나 [안내 진행 시작]으로 단계 안내를 따릅니다. 안내 진행은 비프 1회로 단계 전환, 비프 2회로 단계 종료 3 s 전을 알립니다.</li>
+      <li>기록 이름(영문·숫자·<code>_</code>·<code>-</code>)을 입력하고 [CSV 저장]을 누릅니다. 저장한 CSV를 Colab notebook에 업로드합니다.</li>
+      <li>RESET을 다시 누르면 새 session이 시작되고, 진행 중이던 session은 이전 기록으로 이동합니다. 이전 기록마다 CSV 저장 버튼이 있습니다.</li>
+    </ol>
+    <table class="keys" style="width:auto">
+      <tr><td><kbd>1</kbd>–<kbd>9</kbd></td><td>라벨 A의 0–8번 선택</td></tr>
+      <tr><td><kbd>0</kbd></td><td>라벨 A를 라벨 없음(−1)으로</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd></td><td>라벨 B의 0–8번 선택(posture)</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>0</kbd></td><td>라벨 B를 라벨 없음(−1)으로</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>안내 진행 멈춤(라벨 없음으로 전환)</td></tr>
+    </table>
+    <p class="hint">단축키는 기록 이름 입력란 밖에서 동작합니다. 안내 진행 중 라벨 버튼·단축키를 누르면 안내 진행을 멈추고 수동 라벨로 이어서 기록합니다.<br>
+    시험용 URL 옵션 <code>?speed=20</code>: 안내 진행 시간을 20배 빠르게 진행합니다. 실제 수집은 옵션 없는 파일 주소로 엽니다.</p>
+  </details>
+</section>
+
+<aside>
+  <div class="panel">
+    <h2>상태</h2>
+    <table class="kv">
+      <tr><td>사례</td><td id="stCase">—</td></tr>
+      <tr><td>session</td><td id="stState">—</td></tr>
+      <tr><td>경과 시간</td><td id="stElapsed">—</td></tr>
+      <tr><td>기록 줄</td><td id="stLines">—</td></tr>
+      <tr><td>줄/s</td><td id="stRate">—</td></tr>
+      <tr><td>보드 drop 누계</td><td id="stDrop">—</td></tr>
+      <tr><td>seq gap</td><td id="stGaps">—</td></tr>
+      <tr><td>형식 오류 줄</td><td id="stBad">—</td></tr>
+      <tr><td>window·feature</td><td id="stWin">—</td></tr>
+      <tr><td>session 전 수신</td><td id="stPre">—</td></tr>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>라벨별 수집량</h2>
+    <div id="tblA"></div>
+    <div id="tblB"></div>
+    <div class="hint">시간: 라벨이 선택된 동안의 수신 시간(t_ms 기준). window: 그 라벨로 받은 보드 F 줄 수 / 목표.</div>
+  </div>
+
+  <div class="panel">
+    <h2>저장</h2>
+    <div class="btnrow" style="margin-bottom:0">
+      <label>기록 이름 <input type="text" id="recName" maxlength="40" placeholder="예: team3" autocomplete="off" spellcheck="false"></label>
+      <button id="btnSave" class="primary" disabled>CSV 저장</button>
+    </div>
+    <div id="fnPreview"></div>
+    <div class="hint">기록 이름은 영문·숫자·_·- 로 저장합니다. 파일: W13_사례_이름_시작시각.csv (UTF-8)</div>
+  </div>
+
+  <div class="panel">
+    <h2>이전 기록</h2>
+    <div id="archiveList" class="hint">RESET으로 새 session이 시작되면 진행 중이던 session이 여기로 이동합니다.</div>
+  </div>
+
+  <div class="panel">
+    <h2>최근 수신 30줄</h2>
+    <pre class="log" id="logRecent"></pre>
+    <h2>머리말·# 줄</h2>
+    <pre class="log meta" id="logMeta"></pre>
+  </div>
+</aside>
+</main>
+
+<script type="application/json" id="cases">
+{
+  "vibration": {
+    "title": "진동 → 모터 상태 분류",
+    "labels_a": ["정지", "정상 회전", "불균형", "마찰 부하"],
+    "labels_b": [],
+    "plot": "R",
+    "count_model": "V",
+    "target_windows": 300,
+    "scenario": [
+      [-1, -1, 10, "준비: B1으로 모터 0단(정지), 받침 주변 정리"],
+      [0, -1, 40, "정지: 모터 0단 유지"],
+      [-1, -1, 10, "B1 1회: 1단 회전"],
+      [1, -1, 40, "정상 회전 1단"],
+      [-1, -1, 5, "B1 1회: 2단"],
+      [1, -1, 40, "정상 회전 2단"],
+      [-1, -1, 5, "B1 1회: 3단"],
+      [1, -1, 40, "정상 회전 3단"],
+      [-1, -1, 25, "B1 1회(0단) → 회전체 한쪽 끝에 클립 1개를 테이프로 부착 → B1 1회(1단)"],
+      [2, -1, 40, "불균형 1단"],
+      [-1, -1, 5, "B1 1회: 2단"],
+      [2, -1, 40, "불균형 2단"],
+      [-1, -1, 5, "B1 1회: 3단"],
+      [2, -1, 40, "불균형 3단"],
+      [-1, -1, 25, "B1 1회(0단) → 클립 제거 → B1 1회(1단)"],
+      [3, -1, 40, "마찰 부하 1단: 지우개 끝으로 회전축을 가볍게 누름(지우개는 회전축에만 댐)"],
+      [-1, -1, 5, "B1 1회: 2단"],
+      [3, -1, 40, "마찰 부하 2단: 같은 방법으로 누름"],
+      [-1, -1, 5, "B1 1회: 3단"],
+      [3, -1, 40, "마찰 부하 3단: 같은 방법으로 누름"],
+      [-1, -1, 5, "B1 1회(0단): 수집 끝"]
+    ]
+  },
+  "shock": {
+    "title": "충격 → 사건 분류·경보",
+    "labels_a": ["노크", "들어 올림", "강한 타격", "단순 진동"],
+    "labels_b": [],
+    "plot": "R",
+    "count_model": "S",
+    "target_windows": 40,
+    "scenario": [
+      [-1, -1, 10, "준비: 보관함 잠금(청색), 뚜껑 위 정리"],
+      [0, -1, 90, "노크: 손가락으로 뚜껑을 2–3회 두드림, 3 s 간격"],
+      [-1, -1, 5, "다음: 들어 올림"],
+      [1, -1, 90, "들어 올림: 보관함을 약 5 cm 들었다 내려놓기, 4 s 간격"],
+      [-1, -1, 5, "다음: 강한 타격"],
+      [2, -1, 90, "강한 타격: 손바닥으로 뚜껑을 1회 세게 침, 4 s 간격"],
+      [-1, -1, 5, "다음: 단순 진동"],
+      [3, -1, 90, "단순 진동: 보관함을 둔 책상을 주먹으로 두드림, 4 s 간격"],
+      [-1, -1, 5, "수집 끝"]
+    ]
+  },
+  "gas": {
+    "title": "가스·불꽃·온도 → 위험 단계",
+    "labels_a": ["정상", "일시 교란", "지속 이상"],
+    "labels_b": [],
+    "plot": "R",
+    "count_model": "G",
+    "target_windows": 150,
+    "scenario": [
+      [-1, -1, 150, "예열: 자극 없이 대기(MQ-2 예열 120 s + 안정 30 s)"],
+      [0, -1, 90, "정상: 자극 없음"],
+      [1, -1, 40, "일시 교란: 비프에 맞춰 손 소독제 뚜껑을 MQ-2 앞 5 cm에서 2 s 열었다 닫기"],
+      [-1, -1, 40, "회복: 소독제 치우고 손으로 부채질"],
+      [1, -1, 40, "일시 교란: 비프에 맞춰 IR 리모컨 버튼을 불꽃 센서 앞에서 2 s 누름"],
+      [-1, -1, 40, "회복"],
+      [1, -1, 40, "일시 교란: 비프에 맞춰 IR 리모컨 버튼을 불꽃 센서 앞에서 6 s 누름(불꽃 DO 3 s → 규칙 경로 경보)"],
+      [-1, -1, 40, "회복: 불꽃 센서 DO LED가 꺼지고 10 s 뒤 B1로 경보 해제"],
+      [1, -1, 40, "일시 교란: 비프에 맞춰 서미스터를 손가락으로 3 s 잡았다 놓기"],
+      [-1, -1, 40, "회복"],
+      [-1, -1, 10, "지속 이상 시작: 손 소독제를 MQ-2에서 약 20 cm 떨어진 곳에 열어 둠(DO LED가 꺼진 채 값만 오르는 거리)"],
+      [2, -1, 80, "지속 이상 유지: 소독제 그대로"],
+      [-1, -1, 60, "회복: 소독제 닫아 치우고 환기"],
+      [-1, -1, 10, "지속 이상 시작: 서미스터를 손으로 감싸 쥠"],
+      [2, -1, 80, "지속 이상 유지: 계속 감싸 쥠"],
+      [-1, -1, 60, "회복: 손을 떼고 대기"],
+      [0, -1, 90, "정상: 자극 없음, 수집 끝"]
+    ]
+  },
+  "posture": {
+    "title": "거리·PIR·가속도 → 착석·자세",
+    "labels_a": ["부재", "정지", "움직임"],
+    "labels_b": ["바른 자세", "앞으로 숙임", "옆으로 기울임"],
+    "plot": "D",
+    "count_model": "A",
+    "target_windows": 120,
+    "scenario": [
+      [-1, -1, 60, "준비: 목걸이형 IMU 착용, 센서 앞 2 m 밖에서 PIR 시작 대기"],
+      [0, -1, 60, "부재: 센서 앞 2 m 밖에 머무름"],
+      [-1, -1, 10, "센서 앞 약 0.5 m 의자에 앉기"],
+      [1, 0, 60, "정지·바른 자세: 등을 펴고 가만히"],
+      [1, 1, 20, "정지·앞으로 숙임 ①: 상체를 약 30° 앞으로 숙이고 가만히"],
+      [1, 1, 20, "정지·앞으로 숙임 ②: 약 40°로 더 숙이고 가만히"],
+      [1, 1, 20, "정지·앞으로 숙임 ③: 약 50°로 더 숙이고 가만히"],
+      [1, 2, 20, "정지·옆으로 기울임 ①: 상체를 왼쪽으로 약 20° 기울이고 가만히"],
+      [1, 2, 20, "정지·옆으로 기울임 ②: 왼쪽으로 약 35° 기울이고 가만히"],
+      [1, 2, 20, "정지·옆으로 기울임 ③: 오른쪽으로 약 30° 기울이고 가만히"],
+      [-1, -1, 5, "바른 자세로 돌아오기"],
+      [2, -1, 60, "움직임: 앉은 채 팔을 흔들고 물건 정리"],
+      [-1, -1, 10, "자리에서 일어나 센서 앞 2 m 밖으로"],
+      [0, -1, 60, "부재: 수집 끝"]
+    ]
+  }
+}
+</script>
+
+<script>
+(function () {
+'use strict';
+
+/* =====================================================================
+ * 1. 설정
+ * ===================================================================== */
+var CASES = JSON.parse(document.getElementById('cases').textContent);
+var PALETTE = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#dc2626', '#0891b2', '#db2777', '#65a30d', '#a16207', '#4338ca'];
+var NONE_COLOR = '#6b7280';
+var PLOT_SPAN_S = 10;
+var RECENT_MAX = 30;
+var META_MAX = 300;
+var EVENT_KEEP = 400;
+var GENERIC_LABELS = ['class 0', 'class 1', 'class 2', 'class 3', 'class 4'];
+/* 시험용: ?speed=N 은 안내 진행 시간만 N배 빠르게 진행한다. */
+var SPEED = (function () {
+  var v = Number(new URLSearchParams(location.search).get('speed'));
+  return isFinite(v) && v > 0 ? Math.min(Math.max(v, 0.1), 1000) : 1;
+})();
+
+/* =====================================================================
+ * 2. 순수 로직 (DOM 없음, 시험에서 window.W13 으로 호출)
+ * ===================================================================== */
+var RE_INT = /^-?\d+$/;
+var RE_UINT = /^\d+$/;
+var RE_NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
+var RE_NANINF = /^[-+]?(?:nan|inf|infinity)$/i;
+var RE_PRINT = /^[\x20-\x7e]*$/;
+var RE_TOKEN = /^[A-Za-z0-9_]+$/;
+
+function bad(why) { return { kind: 'bad', why: why }; }
+
+function parseKv(fields) {
+  var o = {};
+  for (var i = 0; i < fields.length; i++) {
+    var k = fields[i].indexOf('=');
+    if (k > 0) o[fields[i].slice(0, k)] = fields[i].slice(k + 1);
+  }
+  return o;
+}
+
+/* 줄 1개를 PROTOCOL.md 1절 형식으로 분류한다. session 정보(열 수 등)는 Session.ingest에서 확인한다. */
+function parseLine(line) {
+  if (!line) return bad('빈 줄');
+  if (!RE_PRINT.test(line)) return bad('ASCII 외 문자');
+  var f = line.split(',');
+  var h = f[0];
+  var i;
+  if (h.charAt(0) === '#') {
+    if (h === '#W13') {
+      var kv = parseKv(f.slice(1));
+      return { kind: 'w13', ver: kv.ver || '', caseId: kv['case'] || '' };
+    }
+    if (h === '#stream') {
+      if (f.length < 4 || !RE_TOKEN.test(f[1]) || !RE_NUM.test(f[2]) || !(Number(f[2]) > 0)) return bad('#stream 형식');
+      for (i = 3; i < f.length; i++) if (!f[i]) return bad('#stream 열 이름');
+      return { kind: 'stream', tag: f[1], hz: Number(f[2]), cols: f.slice(3) };
+    }
+    if (h === '#model') {
+      if (f.length !== 5 || !RE_TOKEN.test(f[1]) || !RE_UINT.test(f[2]) || !RE_TOKEN.test(f[3]) || !RE_UINT.test(f[4])) return bad('#model 형식');
+      return { kind: 'model', m: f[1], n: Number(f[2]), stream: f[3], win: Number(f[4]) };
+    }
+    if (h === '#drop') {
+      if (f.length !== 2 || !RE_UINT.test(f[1])) return bad('#drop 형식');
+      return { kind: 'drop', n: Number(f[1]) };
+    }
+    if (h === '#ready') return { kind: 'ready' };
+    return { kind: 'meta' };
+  }
+  if (h === 'W') {
+    if (f.length !== 4 || !RE_TOKEN.test(f[1]) || !RE_UINT.test(f[2]) || !RE_UINT.test(f[3])) return bad('W 형식');
+    return { kind: 'W', m: f[1], id: Number(f[2]), endSeq: Number(f[3]) };
+  }
+  if (h === 'F') {
+    if (f.length < 4 || !RE_TOKEN.test(f[1]) || !RE_UINT.test(f[2])) return bad('F 형식');
+    for (i = 3; i < f.length; i++) if (!RE_NUM.test(f[i]) && !RE_NANINF.test(f[i])) return bad('F 값');
+    return { kind: 'F', m: f[1], id: Number(f[2]), nf: f.length - 3 };
+  }
+  if (h === 'K') {
+    if (f.length !== 2 || !RE_UINT.test(f[1])) return bad('K 형식');
+    return { kind: 'K', seq: Number(f[1]) };
+  }
+  if (RE_TOKEN.test(h)) {
+    if (f.length < 3 || !RE_UINT.test(f[1])) return bad('raw 형식');
+    for (i = 2; i < f.length; i++) if (!RE_INT.test(f[i])) return bad('raw 값');
+    return { kind: 'raw', tag: h, seq: Number(f[1]), f: f };
+  }
+  return bad('알 수 없는 형식');
+}
+
+function resolveCase(caseId) {
+  var c = Object.prototype.hasOwnProperty.call(CASES, caseId) ? CASES[caseId] : null;
+  if (c) {
+    return {
+      known: true, id: caseId, title: c.title,
+      labelsA: (c.labels_a || []).slice(), labelsB: (c.labels_b || []).slice(),
+      plot: c.plot || null, countModel: c.count_model || null, countModelB: c.count_model_b || null,
+      target: c.target_windows || 0, targetB: c.target_windows_b || 0,
+      scenario: (c.scenario || []).map(function (r) { return [Number(r[0]), Number(r[1]), Number(r[2]), String(r[3])]; })
+    };
+  }
+  return {
+    known: false, id: caseId, title: '일반 모드 (case=' + (caseId || '?') + ')',
+    labelsA: GENERIC_LABELS.slice(), labelsB: [], plot: null, countModel: null, countModelB: null,
+    target: 0, targetB: 0, scenario: []
+  };
+}
+
+/* 그래프용 고정 크기 ring. 오래된 sample은 덮어쓴다. */
+function Ring(cap, ncol) {
+  this.cap = cap; this.n = 0; this.head = 0;
+  this.seq = new Float64Array(cap); this.t = new Float64Array(cap); this.la = new Int16Array(cap);
+  this.v = [];
+  for (var c = 0; c < ncol; c++) this.v.push(new Float64Array(cap));
+}
+Ring.prototype.push = function (seq, t, la, f) {
+  var h = this.head;
+  this.seq[h] = seq; this.t[h] = t; this.la[h] = la;
+  for (var c = 0; c < this.v.length; c++) this.v[c][h] = Number(f[c + 2]);
+  this.head = (h + 1) % this.cap;
+  if (this.n < this.cap) this.n++;
+};
+function ringCap(hz) { return Math.min(20000, Math.max(64, Math.ceil(hz * (PLOT_SPAN_S + 2)))); }
+
+function addTo(map, key, v) { map.set(key, (map.get(key) || 0) + v); }
+
+function Session(caseId, ver, startPerf, startDate, index) {
+  this.index = index || 1;
+  this.caseId = caseId; this.ver = ver;
+  this.cfg = resolveCase(caseId);
+  this.startPerf = startPerf; this.startDate = startDate; this.endPerf = null;
+  this.rows = { t: [], la: [], lb: [], line: [] };
+  this.dataRows = 0;
+  this.streams = new Map(); this.streamOrder = [];
+  this.models = new Map(); this.modelOrder = [];
+  this.drop = null; this.malformed = 0; this.lastMalformed = '';
+  this.wLines = 0; this.fLines = 0; this.kLines = 0;
+  this.secA = new Map(); this.secB = new Map(); this.winA = new Map(); this.winB = new Map();
+  this.prevT = 0; this.prevLa = -1; this.prevLb = -1;
+  this.events = [];
+  this.metaLog = []; this.metaVer = 0;
+  this.savedRows = 0; this.savedName = '';
+}
+Session.prototype.trackModels = function () {
+  var mA = this.cfg.countModel || this.modelOrder[0] || null;
+  var mB = null;
+  if (this.cfg.labelsB.length) {
+    mB = this.cfg.countModelB;
+    if (!mB) for (var i = 0; i < this.modelOrder.length; i++) if (this.modelOrder[i] !== mA) { mB = this.modelOrder[i]; break; }
+    if (!mB) mB = 'B';
+  }
+  return { a: mA, b: mB };
+};
+/* 단일 model 사례: 모든 F 줄이 라벨 A에 들어간다. posture: F,A → 라벨 A, F,B → 라벨 B. */
+Session.prototype.trackOf = function (m) {
+  if (!this.cfg.labelsB.length) return 'A';
+  var tm = this.trackModels();
+  return m === tm.a ? 'A' : (m === tm.b ? 'B' : null);
+};
+Session.prototype.eventStream = function () {
+  if (this.modelOrder.length) { var md = this.models.get(this.modelOrder[0]); if (md) return md.stream; }
+  return this.streamOrder[0] || null;
+};
+Session.prototype.reject = function (line, why) {
+  this.malformed++;
+  this.lastMalformed = why + ': ' + (line.length > 60 ? line.slice(0, 60) + '…' : line);
+  return false;
+};
+Session.prototype.meta = function (line) {
+  this.metaLog.push(line);
+  if (this.metaLog.length > META_MAX) this.metaLog.splice(0, this.metaLog.length - META_MAX);
+  this.metaVer++;
+};
+Session.prototype.pushEvent = function (ev) {
+  this.events.push(ev);
+  if (this.events.length > EVENT_KEEP * 2) this.events.splice(0, this.events.length - EVENT_KEEP);
+};
+/* 줄 1개를 session에 기록한다. 형식 오류 줄은 개수만 세고 CSV에서 제외한다. 반환: 기록 여부 */
+Session.prototype.ingest = function (line, p, t, la, lb) {
+  var st, md, tr;
+  switch (p.kind) {
+    case 'bad': return this.reject(line, p.why);
+    case 'stream':
+      if (!this.streams.has(p.tag)) {
+        this.streams.set(p.tag, { tag: p.tag, hz: p.hz, cols: p.cols, last: -1, count: 0, gaps: 0, missing: 0, ring: new Ring(ringCap(p.hz), p.cols.length) });
+        this.streamOrder.push(p.tag);
+      }
+      this.meta(line); break;
+    case 'model':
+      if (!this.models.has(p.m)) this.modelOrder.push(p.m);
+      this.models.set(p.m, { m: p.m, n: p.n, stream: p.stream, win: p.win });
+      this.meta(line); break;
+    case 'drop': this.drop = p.n; this.meta(line); break;
+    case 'w13': case 'ready': case 'meta': this.meta(line); break;
+    case 'raw':
+      st = this.streams.get(p.tag);
+      if (!st) return this.reject(line, '#stream 설명 전 tag ' + p.tag);
+      if (p.f.length !== st.cols.length + 2) return this.reject(line, '열 수 불일치');
+      if (st.last >= 0 && p.seq !== st.last + 1) { st.gaps++; if (p.seq > st.last) st.missing += p.seq - st.last - 1; }
+      st.last = p.seq; st.count++;
+      if (st.ring) st.ring.push(p.seq, t, la, p.f);
+      this.dataRows++; break;
+    case 'W':
+      this.pushEvent({ k: 'W', m: p.m, seq: p.endSeq, t: t });
+      this.wLines++; this.dataRows++; break;
+    case 'F':
+      md = this.models.get(p.m);
+      if (md && md.n !== p.nf) return this.reject(line, 'feature 수 불일치');
+      tr = this.trackOf(p.m);
+      if (tr === 'A') addTo(this.winA, la, 1); else if (tr === 'B') addTo(this.winB, lb, 1);
+      this.fLines++; this.dataRows++; break;
+    case 'K':
+      this.pushEvent({ k: 'K', seq: p.seq, t: t });
+      this.kLines++; this.dataRows++; break;
+    default: return this.reject(line, '분류 실패');
+  }
+  var r = this.rows;
+  if (r.t.length > 0) {
+    var dt = t - this.prevT;
+    if (dt > 0) { addTo(this.secA, this.prevLa, dt); if (this.cfg.labelsB.length) addTo(this.secB, this.prevLb, dt); }
+  }
+  r.t.push(t); r.la.push(la); r.lb.push(lb); r.line.push(line);
+  this.prevT = t; this.prevLa = la; this.prevLb = lb;
+  return true;
+};
+Session.prototype.end = function (now) {
+  if (this.endPerf === null) this.endPerf = now;
+};
+Session.prototype.releasePlot = function () {
+  this.streams.forEach(function (st) { st.ring = null; });
+  this.events = [];
+};
+Session.prototype.elapsedMs = function (now) { return (this.endPerf === null ? now : this.endPerf) - this.startPerf; };
+Session.prototype.unsaved = function () { return this.dataRows > 0 && this.rows.t.length > this.savedRows; };
+
+/* 수신 문자열 → 줄 분리 → session 관리. now는 performance.now() 값(ms). */
+function Collector(opts) {
+  opts = opts || {};
+  this.wallNow = opts.wallNow || function () { return Date.now(); };
+  this.onSession = opts.onSession || null;
+  this.session = null; this.archive = []; this.sessionCount = 0;
+  this.la = -1; this.lb = -1;
+  this.buf = ''; this.skipPartial = false;
+  this.preSession = 0; this.partialSkipped = 0; this.received = 0;
+  this.recent = []; this.recentVer = 0;
+}
+Collector.prototype.connected = function () { this.buf = ''; this.skipPartial = true; this.preSession = 0; };
+Collector.prototype.resync = function () { this.buf = ''; this.skipPartial = true; };
+Collector.prototype.disconnected = function (now) {
+  this.buf = '';
+  if (this.session && this.session.endPerf === null) this.session.end(now);
+};
+Collector.prototype.feed = function (text, now) {
+  var s = this.buf ? this.buf + text : text;
+  var start = 0, idx;
+  while ((idx = s.indexOf('\n', start)) !== -1) {
+    this.handleLine(s.slice(start, idx), now);
+    start = idx + 1;
+  }
+  this.buf = start < s.length ? s.slice(start) : '';
+  if (this.buf.length > 8192) { this.pushRecent('[조각] 줄바꿈 없는 8 KB 수신 → 버림'); this.buf = ''; this.skipPartial = true; }
+};
+Collector.prototype.pushRecent = function (text) {
+  this.recent.push(text);
+  if (this.recent.length > RECENT_MAX) this.recent.shift();
+  this.recentVer++;
+};
+Collector.prototype.handleLine = function (line, now) {
+  if (line.indexOf('\r') !== -1) line = line.replace(/\r/g, '');
+  var w = line.indexOf('#W13');
+  var isStart = w >= 0 && (line.length === w + 4 || line.charAt(w + 4) === ',');
+  if (this.skipPartial) {
+    this.skipPartial = false;
+    if (!isStart) { if (line) { this.partialSkipped++; this.pushRecent('[조각] ' + line); } return; }
+  }
+  if (!line) return;
+  this.received++;
+  if (isStart) { this.startSession(line.slice(w), now); return; }
+  var s = this.session;
+  if (!s || s.endPerf !== null) { this.preSession++; this.pushRecent('[전] ' + line); return; }
+  var t = Math.max(0, Math.round(now - s.startPerf));
+  var ok = s.ingest(line, parseLine(line), t, this.la, this.lb);
+  this.pushRecent(ok ? line : '[오류] ' + line);
+};
+Collector.prototype.startSession = function (line, now) {
+  var p = parseLine(line);
+  var caseId = p.kind === 'w13' ? p.caseId : '';
+  var ver = p.kind === 'w13' ? p.ver : '';
+  var old = this.session, archived = null;
+  if (old) {
+    old.end(now);
+    if (old.dataRows > 0) { old.releasePlot(); this.archive.push(old); archived = old; }
+  }
+  this.la = -1; this.lb = -1;
+  this.preSession = 0;
+  this.sessionCount++;
+  var s = new Session(caseId, ver, now, new Date(this.wallNow()), this.sessionCount);
+  this.session = s;
+  s.ingest(line, p.kind === 'w13' ? p : { kind: 'w13' }, 0, -1, -1);
+  this.pushRecent(line);
+  if (this.onSession) this.onSession(s, archived);
+};
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function isoLocal(d) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+function stampLocal(d) {
+  return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+}
+function sanitizeName(s) { return String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); }
+function fileName(caseId, name, startDate) {
+  return 'W13_' + (sanitizeName(caseId) || 'unknown') + '_' + sanitizeName(name) + '_' + stampLocal(startDate) + '.csv';
+}
+/* PROTOCOL.md 2절 형식. 줄 끝 LF, BOM 없음. */
+function buildCsv(s, name) {
+  var out = [
+    '# W13 collector v1',
+    '# case=' + s.caseId,
+    '# name=' + sanitizeName(name),
+    '# started=' + isoLocal(s.startDate),
+    '# labels_a=' + s.cfg.labelsA.join('|'),
+    '# labels_b=' + s.cfg.labelsB.join('|'),
+    't_ms,la,lb,line'
+  ];
+  var r = s.rows, n = r.t.length;
+  for (var i = 0; i < n; i++) out.push(r.t[i] + ',' + r.la[i] + ',' + r.lb[i] + ',' + r.line[i]);
+  return out.join('\n') + '\n';
+}
+/* 안내 진행 위치: 시작 뒤 elapsedSec(사례 시간) → 단계 번호와 남은 시간 */
+function scenarioPosition(steps, elapsedSec) {
+  var acc = 0;
+  for (var i = 0; i < steps.length; i++) {
+    var d = steps[i][2];
+    if (elapsedSec < acc + d) return { idx: i, done: false, stepElapsed: elapsedSec - acc, remaining: acc + d - elapsedSec };
+    acc += d;
+  }
+  return { idx: steps.length, done: true, total: acc };
+}
+function scenarioTotal(steps) { var a = 0; for (var i = 0; i < steps.length; i++) a += steps[i][2]; return a; }
+function labelColor(cfg, track, idx) {
+  if (idx < 0) return NONE_COLOR;
+  return track === 'A' ? PALETTE[idx % PALETTE.length] : PALETTE[(cfg.labelsA.length + idx) % PALETTE.length];
+}
+
+window.W13 = {
+  parseLine: parseLine, resolveCase: resolveCase, Session: Session, Collector: Collector, Ring: Ring,
+  buildCsv: buildCsv, fileName: fileName, sanitizeName: sanitizeName, isoLocal: isoLocal, stampLocal: stampLocal,
+  scenarioPosition: scenarioPosition, scenarioTotal: scenarioTotal, labelColor: labelColor, CASES: CASES, SPEED: SPEED
+};
+
+/* =====================================================================
+ * 3. 화면
+ * ===================================================================== */
+function $(id) { return document.getElementById(id); }
+var el = {
+  connect: $('btnConnect'), disconnect: $('btnDisconnect'), connState: $('connState'), speed: $('speedBadge'), sound: $('chkSound'),
+  caseTitle: $('caseTitle'), keyHint: $('keyHint'), msg: $('msg'), banner: $('banner'), rowA: $('rowA'), rowB: $('rowB'),
+  scenStart: $('btnScenStart'), scenStop: $('btnScenStop'), scenStep: $('scenStep'), scenText: $('scenText'),
+  scenCount: $('scenCount'), scenNow: $('scenNow'), scenNext: $('scenNext'), scenBar: $('scenBar').firstElementChild,
+  plot: $('plot'), plotStream: $('plotStream'),
+  stCase: $('stCase'), stState: $('stState'), stElapsed: $('stElapsed'), stLines: $('stLines'), stRate: $('stRate'),
+  stDrop: $('stDrop'), stGaps: $('stGaps'), stBad: $('stBad'), stWin: $('stWin'), stPre: $('stPre'),
+  tblA: $('tblA'), tblB: $('tblB'), recName: $('recName'), save: $('btnSave'), fn: $('fnPreview'),
+  archive: $('archiveList'), logRecent: $('logRecent'), logMeta: $('logMeta')
+};
+
+var hasSerial = !!(navigator.serial && typeof navigator.serial.requestPort === 'function');
+var app = {
+  dirty: true, lastDraw: 0, plotTag: null, plotUserTag: null, plotStreamsShown: -1,
+  rateHist: [], recentShown: -1, metaShown: -1, metaSession: null, archShown: -1, archVer: 0,
+  tbl: { A: [], B: [] }, labelBtns: { A: [], B: [] },
+  beeps: { single: 0, double: 0 },
+  perf: { frames: 0, drawMax: 0, drawSum: 0 },
+  shade: {}
+};
+var conn = { port: null, reader: null, keep: false, loop: null, busy: false };
+var scen = { running: false, steps: [], startPerf: 0, idx: -1, warned: false, remaining: 0, session: null };
+
+var collector = new Collector({ onSession: onNewSession });
+
+function nf(n) { return Number(n).toLocaleString('ko-KR'); }
+function fmtDur(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h ? h + ':' + pad2(m) + ':' + pad2(s) : m + ':' + pad2(s);
+}
+function hexA(hex, a) {
+  var k = hex + a;
+  if (app.shade[k]) return app.shade[k];
+  var v = parseInt(hex.slice(1), 16);
+  return (app.shade[k] = 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')');
+}
+function setMsg(text, type) {
+  el.msg.textContent = text;
+  el.msg.className = type === 'error' ? 'error' : (type === 'warn' ? 'warn' : '');
+}
+function labelName(cfg, track, idx) {
+  if (idx < 0) return '라벨 없음';
+  var arr = track === 'A' ? cfg.labelsA : cfg.labelsB;
+  return arr[idx] !== undefined ? arr[idx] : String(idx);
+}
+function tagHtml(cfg, track, idx) {
+  var sp = document.createElement('span');
+  sp.className = 'tag'; sp.style.background = labelColor(cfg, track, idx);
+  sp.textContent = (cfg.labelsB.length ? track + ': ' : '') + labelName(cfg, track, idx);
+  return sp;
+}
+
+/* ---------- 라벨 버튼 ---------- */
+function buildLabelRow(rowEl, cfg, track) {
+  while (rowEl.children.length > 1) rowEl.removeChild(rowEl.lastChild);
+  var names = track === 'A' ? cfg.labelsA : cfg.labelsB;
+  var btns = [];
+  var mk = function (idx, text, key) {
+    var b = document.createElement('button');
+    b.className = 'lbtn'; b.type = 'button';
+    b.dataset.track = track; b.dataset.idx = String(idx);
+    b.style.setProperty('--c', labelColor(cfg, track, idx));
+    var k = document.createElement('span'); k.className = 'key'; k.textContent = key;
+    b.appendChild(k); b.appendChild(document.createTextNode(text));
+    b.addEventListener('click', function () { setLabel(track, idx, 'manual'); });
+    rowEl.appendChild(b); btns.push(b);
+  };
+  for (var i = 0; i < names.length; i++) mk(i, names[i], (track === 'B' ? '⇧' : '') + (i < 9 ? String(i + 1) : '-'));
+  mk(-1, '라벨 없음', (track === 'B' ? '⇧' : '') + '0');
+  app.labelBtns[track] = btns;
+}
+function renderLabelSel() {
+  ['A', 'B'].forEach(function (tr) {
+    var cur = tr === 'A' ? collector.la : collector.lb;
+    app.labelBtns[tr].forEach(function (b) { b.classList.toggle('on', Number(b.dataset.idx) === cur); });
+  });
+}
+function setLabel(track, idx, source) {
+  var s = collector.session;
+  if (!s) return false;
+  var n = track === 'A' ? s.cfg.labelsA.length : s.cfg.labelsB.length;
+  if (n === 0 || idx >= n || idx < -1) return false;
+  if (source === 'manual' && scen.running) stopScenario('manual');
+  if (track === 'A') collector.la = idx; else collector.lb = idx;
+  renderLabelSel();
+  return true;
+}
+
+/* ---------- 라벨별 표 ---------- */
+function buildTable(host, s, track) {
+  host.innerHTML = '';
+  app.tbl[track] = [];
+  var names = track === 'A' ? s.cfg.labelsA : s.cfg.labelsB;
+  if (!names.length) return;
+  var target = track === 'A' ? s.cfg.target : s.cfg.targetB;
+  var cap = document.createElement('div');
+  cap.style.cssText = 'font-weight:700;font-size:12px;margin:2px 0';
+  cap.dataset.role = 'cap';
+  host.appendChild(cap);
+  var t = document.createElement('table'); t.className = 'lt';
+  t.innerHTML = '<thead><tr><th>라벨</th><th>시간(s)</th><th>window' + (target ? ' / 목표' : '') + '</th></tr></thead>';
+  var tb = document.createElement('tbody');
+  var idxs = names.map(function (_, i) { return i; }).concat([-1]);
+  idxs.forEach(function (idx) {
+    var tr = document.createElement('tr');
+    var c0 = document.createElement('td'), c1 = document.createElement('td'), c2 = document.createElement('td');
+    var sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = labelColor(s.cfg, track, idx);
+    c0.appendChild(sw); c0.appendChild(document.createTextNode(labelName(s.cfg, track, idx)));
+    var wTxt = document.createElement('span'); c2.appendChild(wTxt);
+    var bar = null;
+    if (target && idx >= 0) {
+      var b = document.createElement('span'); b.className = 'bar';
+      bar = document.createElement('i'); bar.style.background = labelColor(s.cfg, track, idx);
+      b.appendChild(bar); c2.appendChild(b);
+    }
+    tr.appendChild(c0); tr.appendChild(c1); tr.appendChild(c2); tb.appendChild(tr);
+    tr.dataset.idx = String(idx);
+    app.tbl[track].push({ idx: idx, sec: c1, win: wTxt, bar: bar, target: idx >= 0 ? target : 0 });
+  });
+  t.appendChild(tb); host.appendChild(t);
+}
+function renderTables(s) {
+  if (!s) return;
+  var tm = s.trackModels();
+  ['A', 'B'].forEach(function (track) {
+    var host = track === 'A' ? el.tblA : el.tblB;
+    var cap = host.querySelector('[data-role=cap]');
+    if (cap) cap.textContent = (s.cfg.labelsB.length ? '라벨 ' + track : '라벨') + ' · model ' + ((track === 'A' ? tm.a : tm.b) || '?');
+    var secMap = track === 'A' ? s.secA : s.secB, winMap = track === 'A' ? s.winA : s.winB;
+    app.tbl[track].forEach(function (row) {
+      row.sec.textContent = ((secMap.get(row.idx) || 0) / 1000).toFixed(1);
+      var w = winMap.get(row.idx) || 0;
+      row.win.textContent = row.target ? nf(w) + '/' + nf(row.target) : nf(w);
+      if (row.bar) row.bar.style.width = Math.min(100, w / row.target * 100) + '%';
+    });
+  });
+}
+
+/* ---------- session 시작 ---------- */
+function onNewSession(s, archived) {
+  if (scen.running) stopScenario('newsession');
+  buildLabelRow(el.rowA, s.cfg, 'A');
+  el.rowB.hidden = !s.cfg.labelsB.length;
+  if (s.cfg.labelsB.length) buildLabelRow(el.rowB, s.cfg, 'B'); else app.labelBtns.B = [];
+  el.rowA.querySelector('.tname').textContent = s.cfg.labelsB.length ? '라벨 A' : '라벨';
+  var na = Math.min(9, s.cfg.labelsA.length), nb = Math.min(9, s.cfg.labelsB.length);
+  el.keyHint.innerHTML = nb
+    ? '· 키보드 <kbd>1</kbd>–<kbd>' + na + '</kbd> 라벨 A, <kbd>0</kbd> 라벨 A 없음, <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>' + nb + '</kbd> 라벨 B, <kbd>Shift</kbd>+<kbd>0</kbd> 라벨 B 없음'
+    : '· 키보드 <kbd>1</kbd>–<kbd>' + na + '</kbd> 라벨 선택, <kbd>0</kbd> 라벨 없음';
+  renderLabelSel();
+  buildTable(el.tblA, s, 'A'); buildTable(el.tblB, s, 'B');
+  el.caseTitle.textContent = s.cfg.title;
+  app.plotStreamsShown = -1; app.rateHist = []; app.dirty = true; app.archVer++;
+  var m = 'session ' + s.index + ' 시작: ' + (s.caseId || '?') + ' · 라벨 없음으로 시작';
+  if (archived) m += ' · 직전 session(' + nf(archived.rows.t.length) + '줄)은 이전 기록으로 이동';
+  if (!s.cfg.known) m += ' · 등록 사례 밖의 case → 일반 모드(라벨 class 0–4)';
+  setMsg(m, s.cfg.known ? 'info' : 'warn');
+  renderScenario();
+}
+
+/* ---------- 안내 진행 ---------- */
+var actx = null;
+function audioInit() {
+  try {
+    if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === 'suspended') actx.resume();
+  } catch (e) { actx = null; }
+}
+function tone(freq, at, dur) {
+  var o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + at;
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function beep(kind) {
+  if (kind === 2) app.beeps.double++; else app.beeps.single++;
+  if (!actx || !el.sound.checked) return;
+  try { if (kind === 2) { tone(660, 0, 0.12); tone(660, 0.2, 0.12); } else tone(880, 0, 0.25); } catch (e) { /* 소리 장치 오류는 진행에 영향 없음 */ }
+}
+function startScenario() {
+  var s = collector.session;
+  if (!s || s.endPerf !== null) { setMsg('안내 진행은 session 기록 중에 시작합니다. 보드 연결 뒤 RESET 버튼을 누릅니다.', 'warn'); return false; }
+  if (!s.cfg.scenario.length) { setMsg('안내 진행은 등록 사례(vibration·shock·gas·posture)에서 사용합니다.', 'warn'); return false; }
+  audioInit();
+  scen.running = true; scen.steps = s.cfg.scenario; scen.session = s;
+  scen.startPerf = performance.now(); scen.idx = -1; scen.warned = false;
+  scenUpdate(scen.startPerf);
+  setMsg('안내 진행 시작: 화면 지시와 비프에 맞춰 동작합니다.' + (SPEED !== 1 ? ' (시험 배속 ×' + SPEED + ')' : ''), 'info');
+  renderScenario();
+  return true;
+}
+function stopScenario(reason) {
+  if (!scen.running) return;
+  scen.running = false;
+  var msgs = {
+    user: '안내 진행 멈춤 → 라벨 없음으로 전환',
+    manual: '수동 라벨 선택 → 안내 진행 멈춤, 수동 라벨로 이어서 기록',
+    done: '안내 진행 완료 → 라벨 없음으로 전환. 기록 이름 입력 뒤 CSV를 저장합니다.',
+    newsession: '새 session 시작 → 안내 진행 멈춤',
+    disconnect: '연결 종료 → 안내 진행 멈춤'
+  };
+  if (reason === 'user' || reason === 'done') { collector.la = -1; collector.lb = -1; renderLabelSel(); }
+  if (reason === 'done') beep(1);
+  setMsg(msgs[reason] || '안내 진행 멈춤', reason === 'done' ? 'info' : 'warn');
+  renderScenario();
+}
+function scenUpdate(now) {
+  if (!scen.running) return;
+  if (scen.session !== collector.session || scen.session.endPerf !== null) { stopScenario('disconnect'); return; }
+  var pos = scenarioPosition(scen.steps, (now - scen.startPerf) / 1000 * SPEED);
+  if (pos.done) { stopScenario('done'); return; }
+  if (pos.idx !== scen.idx) {
+    scen.idx = pos.idx; scen.warned = false;
+    var st = scen.steps[pos.idx], cfg = scen.session.cfg;
+    collector.la = st[0] >= 0 && st[0] < cfg.labelsA.length ? st[0] : -1;
+    collector.lb = st[1] >= 0 && st[1] < cfg.labelsB.length ? st[1] : -1;
+    renderLabelSel();
+    beep(1);
+  }
+  scen.remaining = pos.remaining;
+  if (!scen.warned && pos.remaining <= 3 && scen.steps[pos.idx][2] > 3) { scen.warned = true; beep(2); }
+}
+function stepLabels(cfg, st) {
+  var f = document.createDocumentFragment();
+  f.appendChild(tagHtml(cfg, 'A', st[0] < cfg.labelsA.length ? st[0] : -1));
+  if (cfg.labelsB.length) f.appendChild(tagHtml(cfg, 'B', st[1] < cfg.labelsB.length ? st[1] : -1));
+  return f;
+}
+function renderScenario() {
+  var s = collector.session;
+  var steps = s ? s.cfg.scenario : [];
+  var active = !!(s && s.endPerf === null);
+  el.scenStart.disabled = !(active && steps.length && !scen.running);
+  el.scenStop.disabled = !scen.running;
+  if (!scen.running) {
+    el.scenCount.textContent = '';
+    el.scenNow.textContent = '';
+    el.scenBar.style.width = '0';
+    if (!s) { el.scenStep.textContent = ''; el.scenText.textContent = ''; el.scenNext.textContent = '보드 RESET 뒤 사례별 안내 단계 표시'; return; }
+    if (!steps.length) { el.scenStep.textContent = ''; el.scenText.textContent = ''; el.scenNext.textContent = '안내 진행은 등록 사례(vibration·shock·gas·posture)에서 사용합니다.'; return; }
+    el.scenStep.textContent = '전체 ' + steps.length + '단계 · ' + fmtDur(scenarioTotal(steps) / SPEED) + (SPEED !== 1 ? ' (배속 ×' + SPEED + ')' : '');
+    el.scenText.textContent = active ? '대기: [안내 진행 시작]으로 1단계부터 진행' : 'session 종료 상태: RESET으로 새 session 시작';
+    el.scenNext.textContent = '1단계: ' + steps[0][3] + ' (' + steps[0][2] + ' s)';
+    return;
+  }
+  var i = scen.idx, st = scen.steps[i], cfg = scen.session.cfg, n = scen.steps.length;
+  if (!st) return;
+  var rest = scen.remaining;
+  for (var j = i + 1; j < n; j++) rest += scen.steps[j][2];
+  el.scenStep.textContent = '단계 ' + (i + 1) + '/' + n + ' · 남은 전체 ' + fmtDur(rest);
+  el.scenText.textContent = st[3];
+  el.scenCount.textContent = Math.ceil(scen.remaining) + ' s';
+  el.scenNow.innerHTML = '';
+  el.scenNow.appendChild(document.createTextNode('현재 라벨 '));
+  el.scenNow.appendChild(stepLabels(cfg, st));
+  if (i + 1 < n) {
+    var nx = scen.steps[i + 1];
+    el.scenNext.textContent = '다음(' + nx[2] + ' s): ' + nx[3] + ' · ' + labelName(cfg, 'A', nx[0]) + (cfg.labelsB.length ? ' / ' + labelName(cfg, 'B', nx[1]) : '');
+  } else {
+    el.scenNext.textContent = '다음: 수집 끝 → 라벨 없음, CSV 저장';
+  }
+  el.scenBar.style.width = Math.min(100, (1 - scen.remaining / st[2]) * 100) + '%';
+}
+
+/* ---------- 상태·표·기록 ---------- */
+function renderStatus(now) {
+  var s = collector.session;
+  if (!hasSerial) {
+    el.banner.className = 'bad';
+    el.banner.textContent = 'Web Serial 사용 불가: PC의 Chrome 또는 Edge(버전 89 이상)에서 이 파일을 엽니다.';
+  } else if (!s || s.endPerf !== null) {
+    el.banner.className = s ? 'ended' : '';
+    if (!conn.port) el.banner.textContent = s ? 'session 종료 · CSV 저장 뒤 [보드 연결] → RESET으로 새 session 시작' : '[보드 연결] 버튼으로 ST-LINK 가상 COM 포트를 엽니다.';
+    else el.banner.textContent = '보드의 검은색 RESET 버튼을 누릅니다. #W13 줄을 받은 시점부터 기록합니다. (RESET 전 수신 ' + nf(collector.preSession) + '줄은 기록 제외)';
+  } else {
+    el.banner.className = 'rec';
+    el.banner.textContent = '기록 중 · session ' + s.index + ' · ' + s.cfg.title + (scen.running ? ' · 안내 진행 중' : '');
+  }
+  el.connect.disabled = !hasSerial || !!conn.port || conn.busy;
+  el.disconnect.disabled = !conn.port || conn.busy;
+  el.connState.textContent = conn.port ? '연결됨 115200 bps' : (conn.busy ? '처리 중' : '연결 대기');
+  el.connState.className = conn.port ? 'chip on' : 'chip';
+  el.stPre.textContent = nf(collector.preSession) + (collector.partialSkipped ? ' · 연결 직후 조각 ' + nf(collector.partialSkipped) : '');
+  if (s) {
+    var n = s.rows.t.length;
+    el.stCase.textContent = s.cfg.title + ' (' + (s.caseId || '?') + (s.ver ? ', ver=' + s.ver : '') + ')';
+    el.stState.textContent = s.endPerf === null ? 'session ' + s.index + ' 기록 중' : 'session ' + s.index + ' 종료';
+    el.stElapsed.textContent = fmtDur(s.elapsedMs(now) / 1000);
+    el.stLines.textContent = nf(n) + ' (data ' + nf(s.dataRows) + ')';
+    var h = app.rateHist;
+    h.push([now, n]);
+    while (h.length > 2 && now - h[0][0] > 2000) h.shift();
+    var rate = h.length > 1 && now - h[0][0] > 200 ? (n - h[0][1]) / ((now - h[0][0]) / 1000) : 0;
+    el.stRate.textContent = s.endPerf === null ? rate.toFixed(0) : '— (평균 ' + (n / Math.max(0.001, s.elapsedMs(now) / 1000)).toFixed(0) + ')';
+    el.stDrop.textContent = s.drop === null ? '0 (#drop 줄 수신 전)' : nf(s.drop);
+    var g = [];
+    s.streamOrder.forEach(function (tag) { var st = s.streams.get(tag); g.push(tag + ': ' + nf(st.gaps) + '회 (누락 ' + nf(st.missing) + ')'); });
+    el.stGaps.textContent = g.length ? g.join(' · ') : '—';
+    el.stBad.textContent = nf(s.malformed) + (s.lastMalformed ? ' · 최근 ' + s.lastMalformed : '');
+    el.stWin.textContent = 'W ' + nf(s.wLines) + ' · F ' + nf(s.fLines) + (s.kLines ? ' · K ' + nf(s.kLines) : '');
+    renderTables(s);
+    if (s.metaVer !== app.metaShown || app.metaSession !== s) { el.logMeta.textContent = s.metaLog.join('\n'); el.logMeta.scrollTop = el.logMeta.scrollHeight; app.metaShown = s.metaVer; app.metaSession = s; }
+    if (s.streamOrder.length !== app.plotStreamsShown) rebuildPlotSelect(s);
+  }
+  if (collector.recentVer !== app.recentShown) {
+    el.logRecent.textContent = collector.recent.join('\n');
+    el.logRecent.scrollTop = el.logRecent.scrollHeight;
+    app.recentShown = collector.recentVer;
+  }
+  renderSave(s);
+  if (app.archVer !== app.archShown) renderArchive();
+}
+function renderSave(s) {
+  var name = sanitizeName(el.recName.value);
+  el.save.disabled = !s || s.rows.t.length === 0;
+  if (!s) { el.fn.textContent = ''; return; }
+  var st = s.savedName ? (s.unsaved() ? ' · 저장 뒤 추가 ' + nf(s.rows.t.length - s.savedRows) + '줄' : ' · 저장 완료') : ' · 저장 전';
+  el.fn.textContent = (name ? fileName(s.caseId, name, s.startDate) : '기록 이름 입력 필요 (영문·숫자·_·-)') + st;
+}
+function sessionSummary(s) {
+  var parts = [];
+  var add = function (track, names, secMap, winMap) {
+    names.forEach(function (nm, i) { parts.push(nm + ' ' + ((secMap.get(i) || 0) / 1000).toFixed(0) + ' s·' + (winMap.get(i) || 0)); });
+  };
+  add('A', s.cfg.labelsA, s.secA, s.winA);
+  if (s.cfg.labelsB.length) add('B', s.cfg.labelsB, s.secB, s.winB);
+  return parts.join(' / ');
+}
+function renderArchive() {
+  app.archShown = app.archVer;
+  var list = collector.archive;
+  el.archive.innerHTML = '';
+  if (!list.length) { el.archive.className = 'hint'; el.archive.textContent = 'RESET으로 새 session이 시작되면 진행 중이던 session이 여기로 이동합니다.'; return; }
+  el.archive.className = '';
+  for (var i = list.length - 1; i >= 0; i--) {
+    (function (s, i) {
+      var d = document.createElement('div'); d.className = 'arch'; d.dataset.session = String(s.index);
+      var b = document.createElement('button'); b.textContent = 'CSV 저장'; b.className = 'archSave';
+      b.addEventListener('click', function () { saveSession(s); });
+      d.appendChild(b);
+      var h = document.createElement('div'); h.className = 'h';
+      h.textContent = 'session ' + s.index + ' · ' + (s.caseId || '?') + ' · ' + isoLocal(s.startDate).slice(11) + ' 시작 · ' + fmtDur(s.elapsedMs(0) / 1000) + ' · ' + nf(s.rows.t.length) + '줄';
+      d.appendChild(h);
+      var sm = document.createElement('div'); sm.textContent = '시간·window: ' + sessionSummary(s); d.appendChild(sm);
+      var g = document.createElement('div');
+      g.textContent = 'drop ' + (s.drop === null ? 0 : s.drop) + ' · 형식 오류 ' + s.malformed + ' · seq gap ' + s.streamOrder.map(function (t) { return t + ' ' + s.streams.get(t).gaps; }).join(', ');
+      d.appendChild(g);
+      var st = document.createElement('div'); st.className = 'st' + (s.unsaved() ? '' : ' saved');
+      st.textContent = s.unsaved() ? '저장 전' : '저장 완료: ' + s.savedName;
+      d.appendChild(st);
+      el.archive.appendChild(d);
+    })(list[i], i);
+  }
+}
+
+/* ---------- CSV 저장 ---------- */
+function saveSession(s) {
+  if (!s || !s.rows.t.length) return false;
+  var name = sanitizeName(el.recName.value);
+  if (!name) { setMsg('기록 이름을 영문·숫자·_·- 로 입력한 뒤 저장합니다(예: team3, kim_a).', 'warn'); el.recName.focus(); return false; }
+  var n = s.rows.t.length;
+  var csv = buildCsv(s, name);
+  var fn = fileName(s.caseId, name, s.startDate);
+  var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  var a = document.createElement('a');
+  a.href = url; a.download = fn; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  s.savedRows = n; s.savedName = fn;
+  app.archVer++;
+  setMsg('CSV 저장: ' + fn + ' · ' + nf(n) + '줄 · 브라우저 다운로드 폴더를 확인합니다.', 'info');
+  return true;
+}
+el.save.addEventListener('click', function () { saveSession(collector.session); renderStatus(performance.now()); });
+el.recName.addEventListener('input', function () { try { localStorage.setItem('w13.recName', el.recName.value); } catch (e) { /* file:// 저장소 제한 시 생략 */ } renderSave(collector.session); });
+try { el.recName.value = localStorage.getItem('w13.recName') || ''; } catch (e) { /* 생략 */ }
+
+window.addEventListener('beforeunload', function (e) {
+  var any = collector.archive.some(function (s) { return s.unsaved(); }) || (collector.session && collector.session.unsaved());
+  if (any) { e.preventDefault(); e.returnValue = ''; return ''; }
+});
+
+/* ---------- 그래프 ---------- */
+function rebuildPlotSelect(s) {
+  app.plotStreamsShown = s.streamOrder.length;
+  var sel = el.plotStream;
+  sel.innerHTML = '';
+  s.streamOrder.forEach(function (tag) {
+    var st = s.streams.get(tag);
+    var o = document.createElement('option'); o.value = tag; o.textContent = tag + ' (' + st.hz + ' Hz: ' + st.cols.join(', ') + ')';
+    sel.appendChild(o);
+  });
+  var want = app.plotUserTag && s.streams.has(app.plotUserTag) ? app.plotUserTag : (s.cfg.plot && s.streams.has(s.cfg.plot) ? s.cfg.plot : s.streamOrder[0]);
+  app.plotTag = want || null;
+  if (want) sel.value = want;
+  app.dirty = true;
+}
+el.plotStream.addEventListener('change', function () { app.plotTag = app.plotUserTag = el.plotStream.value; app.dirty = true; });
+
+function drawPlot() {
+  var cv = el.plot, dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  var g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.textBaseline = 'top'; g.textAlign = 'left';
+  g.font = '12px "Malgun Gothic", sans-serif';
+  var s = collector.session;
+  var st = s && app.plotTag ? s.streams.get(app.plotTag) : null;
+  if (!st || !st.ring || st.ring.n === 0) {
+    g.fillStyle = '#6b7280';
+    g.fillText(s ? 'sample 수신 대기' : '보드 연결 → RESET 뒤 그래프 표시', 12, 12);
+    return;
+  }
+  var ring = st.ring, cap = ring.cap, n = ring.n, base = (ring.head - n + cap) % cap;
+  var hz = st.hz > 0 ? st.hz : 1, spanSeq = PLOT_SPAN_S * hz;
+  var lastK = (base + n - 1) % cap, lastSeq = ring.seq[lastK], lastT = ring.t[lastK];
+  var seqMin = lastSeq - spanSeq;
+  var L = 8, R = 8, B = 18, plotW = W - L - R, plotH = H - B;
+  var xOf = function (seq) { return L + plotW * (1 - (lastSeq - seq) / spanSeq); };
+  var i0 = n - 1;
+  while (i0 > 0 && ring.seq[(base + i0 - 1) % cap] >= seqMin) i0--;
+  var i, k, x;
+  /* 배경: 라벨 A 색 */
+  var rs = i0, rl = ring.la[(base + i0) % cap];
+  for (i = i0 + 1; i <= n; i++) {
+    var l = i < n ? ring.la[(base + i) % cap] : -999;
+    if (l !== rl) {
+      if (rl >= 0) {
+        g.fillStyle = hexA(labelColor(s.cfg, 'A', rl), 0.2);
+        var x0 = Math.max(L, xOf(ring.seq[(base + rs) % cap]));
+        var x1 = i < n ? xOf(ring.seq[(base + i) % cap]) : L + plotW;
+        g.fillRect(x0, 0, Math.max(1, x1 - x0), plotH);
+      }
+      rs = i; rl = l;
+    }
+  }
+  /* 시간 눈금 */
+  g.strokeStyle = '#e5e7eb'; g.lineWidth = 1; g.fillStyle = '#6b7280';
+  for (var sec = 0; sec <= PLOT_SPAN_S; sec++) {
+    x = Math.round(L + plotW * (1 - sec / PLOT_SPAN_S)) + 0.5;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, plotH); g.stroke();
+    if (sec % 2 === 0) { g.textAlign = sec === 0 ? 'right' : 'center'; g.fillText(sec ? '-' + sec + ' s' : '0 s', x, plotH + 3); }
+  }
+  g.textAlign = 'left';
+  /* lane: 열마다 보이는 구간 min/max로 자동 배율 */
+  var nc = st.cols.length, laneH = plotH / nc;
+  for (var c = 0; c < nc; c++) {
+    var v = ring.v[c], mn = Infinity, mx = -Infinity;
+    for (i = i0; i < n; i++) { var y0 = v[(base + i) % cap]; if (y0 < mn) mn = y0; if (y0 > mx) mx = y0; }
+    var top = c * laneH + 16, hh = Math.max(4, laneH - 22), rng = mx - mn;
+    g.strokeStyle = '#111827'; g.lineWidth = 1.2; g.beginPath();
+    var prev = -2;
+    for (i = i0; i < n; i++) {
+      k = (base + i) % cap;
+      var sq = ring.seq[k];
+      x = xOf(sq);
+      var y = rng > 0 ? top + hh * (1 - (v[k] - mn) / rng) : top + hh / 2;
+      if (sq !== prev + 1) g.moveTo(x, y); else g.lineTo(x, y);
+      prev = sq;
+    }
+    g.stroke();
+    if (c > 0) { g.strokeStyle = '#9ca3af'; g.beginPath(); g.moveTo(L, Math.round(c * laneH) + 0.5); g.lineTo(L + plotW, Math.round(c * laneH) + 0.5); g.stroke(); }
+    g.font = 'bold 12px "Malgun Gothic", sans-serif'; g.fillStyle = '#111827';
+    g.fillText(st.cols[c] + ' = ' + v[lastK], L + 4, c * laneH + 2);
+    g.font = '11px "Malgun Gothic", sans-serif'; g.fillStyle = '#6b7280'; g.textAlign = 'right';
+    g.fillText('min ' + mn + ' · max ' + mx, L + plotW - 4, c * laneH + 2);
+    g.textAlign = 'left';
+  }
+  /* 사건 표시: K 세로선, W 눈금 */
+  var kTag = s.eventStream();
+  var xFromT = function (t) { return xOf(lastSeq - (lastT - t) / 1000 * hz); };
+  for (var j = s.events.length - 1; j >= 0; j--) {
+    var ev = s.events[j];
+    if (ev.t < lastT - (PLOT_SPAN_S + 5) * 1000) break;
+    if (ev.k === 'K') x = kTag === app.plotTag ? xOf(ev.seq) : xFromT(ev.t);
+    else { var md = s.models.get(ev.m); x = md && md.stream === app.plotTag ? xOf(ev.seq) : xFromT(ev.t); }
+    if (x < L - 1 || x > L + plotW + 1) continue;
+    x = Math.round(x) + 0.5;
+    if (ev.k === 'K') {
+      g.strokeStyle = '#dc2626'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, plotH); g.stroke();
+      g.fillStyle = '#dc2626'; g.font = 'bold 11px sans-serif'; g.fillText('K', x + 3, plotH - 14);
+    } else {
+      g.strokeStyle = ev.m === s.modelOrder[1] ? '#7c3aed' : '#111827'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x, plotH - 9); g.lineTo(x, plotH); g.stroke();
+    }
+  }
+  g.strokeStyle = '#d1d5db'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, plotH + 0.5); g.lineTo(L + plotW, plotH + 0.5); g.stroke();
+}
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!app.dirty || ts - app.lastDraw < 48) return;
+  app.dirty = false; app.lastDraw = ts;
+  var t0 = performance.now();
+  drawPlot();
+  var dt = performance.now() - t0;
+  app.perf.frames++; app.perf.drawSum += dt; if (dt > app.perf.drawMax) app.perf.drawMax = dt;
+}
+requestAnimationFrame(frame);
+window.addEventListener('resize', function () { app.dirty = true; });
+
+/* ---------- Web Serial ---------- */
+function onText(text) {
+  var now = performance.now();
+  scenUpdate(now);
+  collector.feed(text, now);
+  app.dirty = true;
+}
+function openErrorMsg(e) {
+  var name = e && e.name;
+  if (name === 'NetworkError') return '포트 열기 실패: CubeIDE 터미널·직렬 모니터 등 다른 프로그램이 이 COM 포트를 사용 중일 가능성이 큽니다. 그 프로그램의 연결을 닫고 [보드 연결]을 다시 누릅니다.';
+  if (name === 'InvalidStateError') return '포트가 이미 열린 상태입니다. [연결 끊기] 뒤 다시 연결합니다. 다른 탭에서 수집기를 열었다면 그 탭을 닫습니다.';
+  if (name === 'SecurityError') return '포트 접근 권한 거부: 브라우저 주소창 왼쪽의 사이트 권한에서 직렬 포트를 허용합니다.';
+  return '포트 열기 실패(' + (name || '오류') + '): ' + ((e && e.message) || '') + ' · USB 케이블과 보드 전원을 확인한 뒤 다시 연결합니다.';
+}
+async function connect() {
+  if (!hasSerial) { setMsg('Web Serial 사용 불가: PC의 Chrome 또는 Edge에서 이 파일을 엽니다.', 'error'); return; }
+  if (conn.port || conn.busy) return;
+  conn.busy = true; renderStatus(performance.now());
+  var port;
+  try {
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0483 }] });
+  } catch (e) {
+    conn.busy = false;
+    if (e && e.name === 'NotFoundError') setMsg('포트 선택 취소 · 목록에 보드가 보이면 STMicroelectronics STLink Virtual COM Port를 고릅니다. 목록이 비어 있으면 USB 케이블(데이터용)과 보드 전원을 확인합니다.', 'warn');
+    else setMsg('포트 선택 실패(' + (e && e.name) + '): ' + (e && e.message), 'error');
+    renderStatus(performance.now());
+    return;
+  }
+  try {
+    await port.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 65536 });
+  } catch (e) {
+    conn.busy = false;
+    setMsg(openErrorMsg(e), 'error');
+    renderStatus(performance.now());
+    return;
+  }
+  conn.port = port; conn.keep = true; conn.busy = false;
+  collector.connected();
+  setMsg('연결됨 · 보드의 검은색 RESET 버튼을 누르면 session 기록이 시작됩니다.', 'info');
+  conn.loop = readLoop(port);
+  renderStatus(performance.now());
+}
+async function readLoop(port) {
+  var lostMsg = '';
+  while (conn.keep && port.readable) {
+    var dec = new TextDecoderStream();
+    var piped = port.readable.pipeTo(dec.writable).catch(function (e) { return e; });
+    var reader = dec.readable.getReader();
+    conn.reader = reader;
+    try {
+      for (;;) {
+        var r = await reader.read();
+        if (r.done) break;
+        if (r.value) onText(r.value);
+      }
+    } catch (e) {
+      if (conn.keep) lostMsg = (e && e.name) || 'Error';
+    } finally {
+      try { reader.releaseLock(); } catch (e2) { /* 이미 해제 */ }
+      conn.reader = null;
+    }
+    await piped;
+    if (!conn.keep) break;
+    if (port.readable) {
+      collector.resync();
+      setMsg('수신 오류(' + (lostMsg || '스트림 종료') + ') 뒤 수신 재개 · 끊긴 줄 1개는 조각으로 처리합니다.', 'warn');
+    }
+  }
+  if (conn.keep) {
+    conn.keep = false;
+    try { await port.close(); } catch (e) { /* 장치 분리 */ }
+    if (conn.port === port) conn.port = null;
+    collector.disconnected(performance.now());
+    if (scen.running) stopScenario('disconnect');
+    setMsg('보드 연결 끊김(' + (lostMsg || '장치 분리') + ') · USB 케이블을 확인한 뒤 [보드 연결]을 다시 누릅니다. 지금까지의 session은 종료 상태로 보존하며 CSV로 저장할 수 있습니다.', 'error');
+    app.archVer++;
+    renderStatus(performance.now());
+  }
+}
+async function disconnect() {
+  var port = conn.port;
+  if (!port) return;
+  conn.busy = true; conn.keep = false;
+  renderStatus(performance.now());
+  var errMsg = '';
+  try { if (conn.reader) await conn.reader.cancel(); } catch (e) { /* 이미 종료 */ }
+  try { await conn.loop; } catch (e) { /* 무시 */ }
+  try { await port.close(); } catch (e) { errMsg = (e && e.name) + ': ' + (e && e.message); }
+  conn.port = null; conn.loop = null; conn.busy = false;
+  collector.disconnected(performance.now());
+  if (scen.running) stopScenario('disconnect');
+  setMsg(errMsg ? '연결 끊기 중 오류(' + errMsg + ') · 페이지를 새로 고치기 전에 CSV를 저장합니다.' : '연결 끊김 · 현재 session은 종료 상태로 보존합니다. 다시 기록하려면 [보드 연결] → RESET 순서로 진행합니다.', errMsg ? 'error' : 'info');
+  renderStatus(performance.now());
+}
+el.connect.addEventListener('click', connect);
+el.disconnect.addEventListener('click', disconnect);
+el.scenStart.addEventListener('click', startScenario);
+el.scenStop.addEventListener('click', function () { stopScenario('user'); });
+
+/* ---------- 키보드 ---------- */
+document.addEventListener('keydown', function (e) {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  var tg = e.target;
+  if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
+  if (e.key === 'Escape') { if (scen.running) { stopScenario('user'); e.preventDefault(); } return; }
+  var m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code || '');
+  var d = m ? Number(m[1]) : (/^[0-9]$/.test(e.key) ? Number(e.key) : -1);
+  if (d < 0) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  setLabel(e.shiftKey ? 'B' : 'A', d === 0 ? -1 : d - 1, 'manual');
+});
+
+/* ---------- 주기 갱신 ---------- */
+var tickN = 0;
+setInterval(function () {
+  var now = performance.now();
+  scenUpdate(now);
+  renderScenario();
+  if (++tickN % 3 === 0) renderStatus(now);
+}, 100);
+
+if (SPEED !== 1) { el.speed.hidden = false; el.speed.textContent = '시험 배속 ×' + SPEED; }
+if (!hasSerial) setMsg('Web Serial 사용 불가: PC의 Chrome 또는 Edge(버전 89 이상)에서 이 파일을 엽니다. 휴대폰·Safari·Firefox 대신 PC용 Chrome·Edge를 씁니다.', 'error');
+renderScenario();
+renderStatus(performance.now());
+
+window.W13App = {
+  collector: collector, scen: scen, conn: conn, app: app,
+  setLabel: setLabel, startScenario: startScenario, stopScenario: stopScenario, saveSession: saveSession,
+  renderStatus: renderStatus, drawPlot: drawPlot
+};
+})();
+</script>
+</body>
+</html>

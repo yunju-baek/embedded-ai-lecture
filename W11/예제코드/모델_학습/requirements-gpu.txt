@@ -1,0 +1,4 @@
+# Linux / Windows WSL2, NVIDIA GPU. Python 3.12 64-bit.
+tensorflow[and-cuda]==2.21.0
+numpy==2.5.3
+keras==3.15.1

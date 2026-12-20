@@ -1,0 +1,43 @@
+{
+  "case": "gas",
+  "data_origin": "synthetic (case_data.py); no physical sensor recording",
+  "seed": 439,
+  "classes": [
+    "정상",
+    "일시 교란",
+    "지속 이상"
+  ],
+  "windows": 9486,
+  "split": {
+    "train": 6648,
+    "val": 1402,
+    "test": 1436
+  },
+  "parameters": 131,
+  "model_bytes": 2432,
+  "model_sha256": "23599bd6635386cab98a4efb8828750de636cec53ce0da70bb133d432dcc6546",
+  "input_scale": 0.09932529181241989,
+  "input_zero_point": 24,
+  "float_test_accuracy": 0.935933147632312,
+  "int8_test_accuracy": 0.9317548746518106,
+  "int8_confusion": [
+    [
+      710,
+      8,
+      0
+    ],
+    [
+      28,
+      424,
+      9
+    ],
+    [
+      4,
+      49,
+      204
+    ]
+  ],
+  "val_accuracy_last": 0.9037089943885803,
+  "python": "3.12.13",
+  "tensorflow": "2.21.0"
+}

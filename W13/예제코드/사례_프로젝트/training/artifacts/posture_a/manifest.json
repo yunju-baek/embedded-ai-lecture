@@ -1,0 +1,43 @@
+{
+  "case": "posture_a",
+  "data_origin": "synthetic (case_data.py); no physical sensor recording",
+  "seed": 439,
+  "classes": [
+    "부재",
+    "정지",
+    "움직임"
+  ],
+  "windows": 1799,
+  "split": {
+    "train": 1199,
+    "val": 300,
+    "test": 300
+  },
+  "parameters": 91,
+  "model_bytes": 2392,
+  "model_sha256": "a4d7eb207f7359d09cb5a00b2f2e07e56ffccddd0a9ac411b397322484287a80",
+  "input_scale": 0.027925221249461174,
+  "input_zero_point": -17,
+  "float_test_accuracy": 1.0,
+  "int8_test_accuracy": 1.0,
+  "int8_confusion": [
+    [
+      100,
+      0,
+      0
+    ],
+    [
+      0,
+      100,
+      0
+    ],
+    [
+      0,
+      0,
+      100
+    ]
+  ],
+  "val_accuracy_last": 1.0,
+  "python": "3.12.13",
+  "tensorflow": "2.21.0"
+}
